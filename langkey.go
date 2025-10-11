@@ -12,7 +12,8 @@ type ConfigNode struct {
 
 // Move from chan to slice?
 type langKey struct {
-	EnteredKeys chan constants.Key
+	//EnteredKeys chan constants.Key
+	EnteredKeys constants.Keys
 	Config      []ConfigNode
 }
 
@@ -23,9 +24,7 @@ type LangKey interface {
 }
 
 func New(config []ConfigNode) LangKey {
-	l := &langKey{Config: config}
-
-	l.EnteredKeys = make(chan constants.Key, 4)
+	l := &langKey{Config: config, EnteredKeys: constants.Keys{}}
 
 	return l
 }

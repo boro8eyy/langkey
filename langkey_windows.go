@@ -104,61 +104,46 @@ func (lk *langKey) generateKeyboardHook() func(nCode int32, wParam uintptr, lPar
 			lParam,
 		)
 		if nCode >= 0 {
-			channel := lk.EnteredKeys
+			//			channel := lk.EnteredKeys
 
 			// Keydown event, add key to channel
 			// TODO: fix 'possible misuse of unsafe.Pointer'
 			kbdStruct := (*KBDLLHOOKSTRUCT)(unsafe.Pointer(lParam))
+			key := constants.Key(kbdStruct.VkCode)
 
 			if wParam == winapi.WM_KEYDOWN || wParam == winapi.WM_SYSKEYDOWN {
-				select {
-				case channel <- constants.Key(kbdStruct.VkCode):
-				default:
-				}
+				lk.EnteredKeys = lk.EnteredKeys.AddUnique(key)
 
 				return r1
 			}
 
-			// TODO: CLEAR KEYS FROM COPIES
-
 			// Keyup event
 			var isKeyUp bool = wParam == winapi.WM_KEYUP || wParam == winapi.WM_SYSKEYUP
-			allKeys := []constants.Key{}
+			keys := lk.EnteredKeys
+			sort.Sort(keys)
 
-			for isKeyUp && len(channel) > 0 {
-				v := <-channel
-				allKeys = append(allKeys, v)
-			}
-			keys := allKeys
-			for i := 0; isKeyUp && i < len(allKeys); i++ {
-				if allKeys[i] == constants.Key(kbdStruct.VkCode) {
-					continue
+			lk.EnteredKeys = constants.Keys{}
+			for i := 0; isKeyUp && i < len(keys); i++ {
+				if keys[i] != key {
+					lk.EnteredKeys = lk.EnteredKeys.AddUnique(keys[i])
 				}
-				channel <- allKeys[i]
 			}
-
-			sort.Slice(keys, func(i, j int) bool {
-				return keys[i] < keys[j]
-			})
 
 			var founded = false
 
 			for _, cn := range lk.Config {
 
 				// match array
-				match := []constants.Key{}
+				match := constants.Keys{}
 				for _, key := range cn.Keys {
 					v, b := constants.KeyNamesRev[key]
 					if b {
-						match = append(match, constants.Key(v))
+						match = match.AddUnique(constants.Key(v))
 					}
 				}
-
-				sort.Slice(match, func(i, j int) bool {
-					return match[i] < match[j]
-				})
-
+				sort.Sort(match)
 				fmt.Println(keys, match)
+
 				if reflect.DeepEqual(keys, match) {
 
 					window := winapi.GetForegroundWindow()

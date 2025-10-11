@@ -76,6 +76,21 @@ func (k Keys) AddUnique(elem Key) Keys {
 	return k
 }
 
+func (k Keys) Remove(elem Key) Keys {
+	index := -1
+
+	for i := 0; index != -1 && i < k.Len(); i++ {
+		if k[i] == elem {
+			index = i
+		}
+	}
+	if index != -1 {
+		return append(k[:index], k[index+1:]...)
+	}
+
+	return k
+}
+
 func (k Keys) Len() int {
 	return len(k)
 }
